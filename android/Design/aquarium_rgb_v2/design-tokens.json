@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "name": "Aquarium Glow / 水族灯 UI",
+    "version": "2.0.0",
+    "source": "基于本次对话生成的设计效果图重绘，非原生设计图层导出",
+    "platform": "Android / H5",
+    "baseUnit": "dp / CSS px"
+  },
+  "colors": {
+    "primaryText": "#17253A",
+    "secondaryText": "#52647D",
+    "mutedText": "#8492A8",
+    "offline": "#99AFCB",
+    "offlineText": "#607795",
+    "connected": "#15B96C",
+    "onlineAccent": "#0087FF",
+    "onlineAccentDeep": "#E47508",
+    "selectionStroke": "#FF9C00",
+    "cardGlass": "#FFFFFFCC",
+    "cardStroke": "#FFFFFFD9",
+    "track": "#D5DDE8",
+    "red": "#FF3856",
+    "green": "#00B83D",
+    "blue": "#0878FF",
+    "screenOnlineStart": "#FFF8F3",
+    "screenOfflineStart": "#F4F8FF"
+  },
+  "typography": {
+    "fontFamily": "PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif",
+    "deviceName": {
+      "size": 22,
+      "weight": 700
+    },
+    "sectionTitle": {
+      "size": 16,
+      "weight": 700
+    },
+    "body": {
+      "size": 14,
+      "weight": 500
+    },
+    "helper": {
+      "size": 12,
+      "weight": 400
+    },
+    "largeValue": {
+      "size": 33,
+      "weight": 750
+    }
+  },
+  "radii": {
+    "mainTile": 25,
+    "sectionCard": 21,
+    "scene": 16,
+    "pill": 999
+  },
+  "spacing": {
+    "screenHorizontal": 18,
+    "unit": 4,
+    "tileGap": 10,
+    "sectionGap": 13
+  },
+  "behavior": {
+    "brightness": {
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    "RGB": {
+      "min": 0,
+      "max": 255,
+      "step": 1
+    },
+    "disabledWhenDisconnected": [
+      "power",
+      "brightness",
+      "scene",
+      "rgb",
+      "timer"
+    ],
+    "offlinePrimaryAction": "重新连接",
+    "onlinePrimaryAction": "关闭灯光 / 开启灯光"
+  },
+  "scenes": [
+    {
+      "id": "gold-dragon",
+      "label": "金龙",
+      "color": "#D7D129",
+      "rgb": [
+        213,
+        199,
+        45
+      ]
+    },
+    {
+      "id": "green-skin",
+      "label": "绿皮",
+      "color": "#C8D181",
+      "rgb": [
+        185,
+        196,
+        126
+      ]
+    },
+    {
+      "id": "koi",
+      "label": "锦鲤",
+      "color": "#E8ABB4",
+      "rgb": [
+        215,
+        160,
+        161
+      ]
+    },
+    {
+      "id": "red-dragon",
+      "label": "红龙",
+      "color": "#F1A06B",
+      "rgb": [
+        229,
+        155,
+        97
+      ]
+    },
+    {
+      "id": "goldfish",
+      "label": "金鱼",
+      "color": "#F3C759",
+      "rgb": [
+        219,
+        181,
+        69
+      ]
+    },
+    {
+      "id": "parrot",
+      "label": "鹦鹉",
+      "color": "#C88C46",
+      "rgb": [
+        200,
+        140,
+        70
+      ]
+    },
+    {
+      "id": "thunder",
+      "label": "雷龙",
+      "color": "#B8D876",
+      "rgb": [
+        181,
+        205,
+        123
+      ]
+    },
+    {
+      "id": "aquatic-plants",
+      "label": "水草",
+      "color": "#8BD6A8",
+      "rgb": [
+        135,
+        198,
+        162
+      ]
+    },
+    {
+      "id": "seawater",
+      "label": "海水",
+      "color": "#5DABF5",
+      "rgb": [
+        75,
+        154,
+        209
+      ]
+    },
+    {
+      "id": "sunset",
+      "label": "日落",
+      "color": "#D66D48",
+      "rgb": [
+        188,
+        103,
+        62
+      ]
+    },
+    {
+      "id": "stream",
+      "label": "溪流",
+      "color": "#F5D46A",
+      "rgb": [
+        215,
+        189,
+        89
+      ]
+    },
+    {
+      "id": "manual",
+      "label": "手动",
+      "color": "#E6EBF2",
+      "rgb": null
+    }
+  ],
+  "layout": {
+    "order": [
+      "timer",
+      "rgb",
+      "scenes",
+      "brightness"
+    ],
+    "sceneColumns": 5,
+    "ringSize": 64,
+    "ringStroke": 5,
+    "cardRadius": 19
+  }
+}

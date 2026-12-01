@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "device": "水族灯 ID:0335 / 万物亿联小程序",
+    "rhythm": "每个动作内重复点击间隔约 0.5 秒，动作之间停 3 秒；总时长约 4-6 分钟",
+    "note": "截图里是 11 个场景模式 + 1 个电源按钮（第 3 行第 4 列），共 12 格",
+    "tips": "开始前先退出小程序并重启一次蓝牙；结束后立刻导出日志，避免循环缓冲覆盖"
+  },
+  "actions": [
+    {"id": 1, "label": "连接并进入控制页", "repeat": 1, "kind": "step", "hint": "打开万物亿联，扫描，点水族灯，等控制面板出现。这一步能抓到最重要的连接握手帧"},
+    {"id": 2, "label": "电源开关", "repeat": 3, "kind": "tap", "hint": "连点 3 次电源按钮，间隔约 0.5 秒"},
+    {"id": 3, "label": "金龙灯 Arowana", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 4, "label": "绿皮灯 Greenskin", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 5, "label": "锦鲤灯 Koi", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 6, "label": "红龙灯 Red arowana", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 7, "label": "金鱼灯 Goldfish", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 8, "label": "鹦鹉灯 Parrot", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 9, "label": "雷龙灯 Brontosaurus", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 10, "label": "水草灯 Waterweed", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 11, "label": "海水灯 Seawater", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 12, "label": "日落灯 Sunset", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 13, "label": "溪流灯 Stream", "repeat": 2, "kind": "tap", "hint": "点 2 次"},
+    {"id": 14, "label": "亮度滑到最小", "repeat": 1, "kind": "slider", "hint": "慢慢拖到最左，松手后停 2 秒"},
+    {"id": 15, "label": "亮度滑到中间", "repeat": 1, "kind": "slider", "hint": "拖到约 50%，松手后停 2 秒"},
+    {"id": 16, "label": "亮度滑到最大", "repeat": 1, "kind": "slider", "hint": "拖到最右，松手后停 2 秒"},
+    {"id": 17, "label": "亮度回到 10", "repeat": 1, "kind": "slider", "hint": "拖回原来的 10，松手后停 2 秒"},
+    {"id": 18, "label": "调色 R 加号", "repeat": 3, "kind": "tap", "hint": "连点 3 次 +，间隔约 0.5 秒；数值递增最容易定位 R 字节"},
+    {"id": 19, "label": "调色 R 减号", "repeat": 2, "kind": "tap", "hint": "连点 2 次 -"},
+    {"id": 20, "label": "调色 G 加号", "repeat": 3, "kind": "tap", "hint": "连点 3 次 +"},
+    {"id": 21, "label": "调色 G 减号", "repeat": 2, "kind": "tap", "hint": "连点 2 次 -"},
+    {"id": 22, "label": "调色 B 加号", "repeat": 3, "kind": "tap", "hint": "连点 3 次 +"},
+    {"id": 23, "label": "调色 B 减号", "repeat": 2, "kind": "tap", "hint": "连点 2 次 -"},
+    {"id": 24, "label": "开灯时间设为 08:30", "repeat": 1, "kind": "step", "hint": "确认保存后停 3 秒"},
+    {"id": 25, "label": "关灯时间设为 20:30", "repeat": 1, "kind": "step", "hint": "确认保存后停 3 秒"},
+    {"id": 26, "label": "开灯时间改设为 09:15", "repeat": 1, "kind": "step", "hint": "再改一次，用于确认时间字段的字节位置"},
+    {"id": 27, "label": "退出小程序并断开", "repeat": 1, "kind": "step", "hint": "点返回，退出小程序，停 3 秒后立刻导出日志"}
+  ]
+}

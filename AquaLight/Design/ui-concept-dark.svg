@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1120" viewBox="0 0 1200 1120">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111B"/>
+      <stop offset="0.55" stop-color="#0A1722"/>
+      <stop offset="1" stop-color="#071018"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#142330"/>
+      <stop offset="1" stop-color="#0D1822"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#62E6D4"/>
+      <stop offset="1" stop-color="#4CBDF7"/>
+    </linearGradient>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E8A75F"/>
+      <stop offset="1" stop-color="#C87C46"/>
+    </linearGradient>
+    <linearGradient id="brightness" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#274554"/>
+      <stop offset="1" stop-color="#65DDE5"/>
+    </linearGradient>
+    <linearGradient id="redSlider" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#492A32"/>
+      <stop offset="1" stop-color="#F06C78"/>
+    </linearGradient>
+    <linearGradient id="greenSlider" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#203D37"/>
+      <stop offset="1" stop-color="#65D69E"/>
+    </linearGradient>
+    <linearGradient id="blueSlider" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#23334D"/>
+      <stop offset="1" stop-color="#699EF7"/>
+    </linearGradient>
+    <radialGradient id="glowA">
+      <stop offset="0" stop-color="#20A8B8" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#20A8B8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB">
+      <stop offset="0" stop-color="#C87C46" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#C87C46" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-20%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+      .title { fill:#F3F8FB; font-size:22px; font-weight:600; }
+      .section { fill:#E8F1F5; font-size:16px; font-weight:600; }
+      .body { fill:#DCE8ED; font-size:14px; }
+      .muted { fill:#8196A5; font-size:12px; }
+      .tiny { fill:#748A99; font-size:11px; }
+      .num { fill:#EDF6F8; font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="1120" fill="url(#bg)"/>
+  <ellipse cx="210" cy="190" rx="400" ry="400" fill="url(#glowA)"/>
+  <ellipse cx="1030" cy="850" rx="390" ry="390" fill="url(#glowB)"/>
+  <path d="M0 900 C230 820 310 1010 560 930 S920 850 1200 950" fill="none" stroke="#5EDBD7" stroke-opacity="0.035" stroke-width="2"/>
+  <path d="M0 940 C250 850 360 1040 590 960 S930 900 1200 985" fill="none" stroke="#5EDBD7" stroke-opacity="0.025" stroke-width="2"/>
+
+  <rect x="370" y="50" width="460" height="1000" rx="28" fill="url(#panel)" stroke="#38505F" stroke-opacity="0.55" filter="url(#shadow)"/>
+  <rect x="371" y="51" width="458" height="998" rx="27" fill="none" stroke="#FFFFFF" stroke-opacity="0.035"/>
+
+  <!-- Header -->
+  <rect x="394" y="78" width="56" height="56" rx="17" fill="#183340" stroke="#4CCBD6" stroke-opacity="0.22"/>
+  <circle cx="422" cy="105" r="19" fill="#43D4D0" opacity="0.12" filter="url(#softGlow)"/>
+  <path d="M414 101a9 9 0 1 1 14 7c-2 1-3 3-3 6h-10c0-3-1-5-3-7a8 8 0 0 1 2-6z" fill="none" stroke="url(#aqua)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M416 118h10M418 122h6" stroke="#67DDE2" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M422 84v-5M402 91l-4-4M442 91l4-4" stroke="#67DDE2" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+  <text x="466" y="101" class="title">水族灯</text>
+  <circle cx="470" cy="121" r="3.5" fill="#58D9AE"/>
+  <text x="481" y="126" class="muted" fill="#9AB2BC">LBY003 · 已连接</text>
+  <rect x="744" y="88" width="58" height="34" rx="17" fill="url(#aqua)"/>
+  <circle cx="785" cy="105" r="13" fill="#F5FFFF"/>
+  <path d="M773 105l4 4 7-8" fill="none" stroke="#249DA9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="773" y="145" text-anchor="middle" class="tiny" fill="#68D5D5">灯已开启</text>
+
+  <!-- Scene section -->
+  <text x="394" y="181" class="section">场景模式</text>
+  <text x="806" y="181" text-anchor="end" class="muted">11 种光效</text>
+
+  <!-- Row 1 -->
+  <g>
+    <rect x="394" y="199" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="409" cy="216" r="4" fill="#E8C35D"/><text x="441" y="232" text-anchor="middle" class="body">金龙</text>
+    <rect x="498" y="199" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="513" cy="216" r="4" fill="#79C88A"/><text x="545" y="232" text-anchor="middle" class="body">绿皮</text>
+    <rect x="602" y="199" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="617" cy="216" r="4" fill="#ED9274"/><text x="649" y="232" text-anchor="middle" class="body">锦鲤</text>
+    <rect x="706" y="199" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="721" cy="216" r="4" fill="#E26963"/><text x="753" y="232" text-anchor="middle" class="body">红龙</text>
+  </g>
+  <!-- Row 2 -->
+  <g>
+    <rect x="394" y="265" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="409" cy="282" r="4" fill="#F0A557"/><text x="441" y="298" text-anchor="middle" class="body">金鱼</text>
+    <rect x="498" y="265" width="94" height="56" rx="13" fill="#382B27" stroke="#DB965B" stroke-width="1.5"/>
+    <rect x="499" y="266" width="92" height="54" rx="12" fill="none" stroke="#FFD39B" stroke-opacity="0.08"/>
+    <circle cx="513" cy="282" r="4" fill="#C88C46"/><text x="545" y="298" text-anchor="middle" class="body" fill="#FFD6A4">鹦鹉</text>
+    <circle cx="575" cy="281" r="3" fill="#E6A365"/>
+    <rect x="602" y="265" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="617" cy="282" r="4" fill="#6EA7D8"/><text x="649" y="298" text-anchor="middle" class="body">雷龙</text>
+    <rect x="706" y="265" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="721" cy="282" r="4" fill="#4AC59D"/><text x="753" y="298" text-anchor="middle" class="body">水草</text>
+  </g>
+  <!-- Row 3 -->
+  <g>
+    <rect x="394" y="331" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="409" cy="348" r="4" fill="#57BFE0"/><text x="441" y="364" text-anchor="middle" class="body">海水</text>
+    <rect x="498" y="331" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="513" cy="348" r="4" fill="#E68A65"/><text x="545" y="364" text-anchor="middle" class="body">日落</text>
+    <rect x="602" y="331" width="94" height="56" rx="13" fill="#182733" stroke="#FFFFFF" stroke-opacity="0.045"/>
+    <circle cx="617" cy="348" r="4" fill="#C4B81E"/><text x="649" y="364" text-anchor="middle" class="body">溪流</text>
+    <rect x="706" y="331" width="94" height="56" rx="13" fill="#14232D" stroke="#567180" stroke-dasharray="3 3" stroke-opacity="0.55"/>
+    <path d="M723 347h10M728 342v10" stroke="#8EA4B1" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="759" y="364" text-anchor="middle" class="body" fill="#93A8B4">手动</text>
+  </g>
+
+  <!-- Brightness card -->
+  <rect x="394" y="413" width="412" height="112" rx="18" fill="#14232E" stroke="#FFFFFF" stroke-opacity="0.05"/>
+  <text x="414" y="443" class="section">亮度</text>
+  <text x="786" y="443" text-anchor="end" class="num"><tspan font-size="22" font-weight="600">10</tspan><tspan class="muted"> / 10</tspan></text>
+  <path d="M417 473h8M421 469v8M414 470l2 2M426 470l2-2" stroke="#718793" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="440" y="468" width="314" height="8" rx="4" fill="#243743"/>
+  <rect x="440" y="468" width="314" height="8" rx="4" fill="url(#brightness)"/>
+  <circle cx="754" cy="472" r="10" fill="#DFFBFC"/>
+  <circle cx="754" cy="472" r="5" fill="#5ACBD5"/>
+  <path d="M770 466v12M764 472h12M766 468l8 8M774 468l-8 8" stroke="#82DDE2" stroke-width="1.5" stroke-linecap="round"/>
+  <g fill="#55717F">
+    <circle cx="440" cy="495" r="1.7"/><circle cx="475" cy="495" r="1.7"/><circle cx="510" cy="495" r="1.7"/><circle cx="544" cy="495" r="1.7"/><circle cx="579" cy="495" r="1.7"/><circle cx="614" cy="495" r="1.7"/><circle cx="649" cy="495" r="1.7"/><circle cx="684" cy="495" r="1.7"/><circle cx="719" cy="495" r="1.7"/><circle cx="754" cy="495" r="2.3" fill="#77D9DE"/>
+  </g>
+  <text x="440" y="514" class="tiny">柔和</text><text x="754" y="514" text-anchor="end" class="tiny">明亮</text>
+
+  <!-- Color card -->
+  <rect x="394" y="541" width="412" height="212" rx="18" fill="#14232E" stroke="#FFFFFF" stroke-opacity="0.05"/>
+  <text x="414" y="572" class="section">颜色</text>
+  <rect x="674" y="554" width="112" height="30" rx="10" fill="#1B2B35"/>
+  <circle cx="691" cy="569" r="8" fill="#C88C46"/>
+  <text x="707" y="574" class="num" font-family="monospace">C88C46</text>
+  <text x="414" y="604" class="muted">跟随场景实时同步</text>
+  <circle cx="779" cy="600" r="3" fill="#58D9AE"/>
+
+  <text x="414" y="635" class="num" fill="#F18A92">R</text>
+  <rect x="438" y="626" width="278" height="7" rx="3.5" fill="#293741"/>
+  <rect x="438" y="626" width="218" height="7" rx="3.5" fill="url(#redSlider)"/>
+  <circle cx="656" cy="629.5" r="8" fill="#F3F7F8"/><circle cx="656" cy="629.5" r="3.5" fill="#E97781"/>
+  <text x="786" y="635" text-anchor="end" class="num">200</text>
+
+  <text x="414" y="675" class="num" fill="#7CDDA9">G</text>
+  <rect x="438" y="666" width="278" height="7" rx="3.5" fill="#293741"/>
+  <rect x="438" y="666" width="153" height="7" rx="3.5" fill="url(#greenSlider)"/>
+  <circle cx="591" cy="669.5" r="8" fill="#F3F7F8"/><circle cx="591" cy="669.5" r="3.5" fill="#62CD96"/>
+  <text x="786" y="675" text-anchor="end" class="num">140</text>
+
+  <text x="414" y="715" class="num" fill="#86AFF6">B</text>
+  <rect x="438" y="706" width="278" height="7" rx="3.5" fill="#293741"/>
+  <rect x="438" y="706" width="76" height="7" rx="3.5" fill="url(#blueSlider)"/>
+  <circle cx="514" cy="709.5" r="8" fill="#F3F7F8"/><circle cx="514" cy="709.5" r="3.5" fill="#6D9DEB"/>
+  <text x="786" y="715" text-anchor="end" class="num">70</text>
+
+  <!-- Timer card -->
+  <rect x="394" y="769" width="412" height="166" rx="18" fill="#14232E" stroke="#FFFFFF" stroke-opacity="0.05"/>
+  <text x="414" y="800" class="section">定时</text>
+  <text x="454" y="800" class="muted">每天自动开关</text>
+  <rect x="746" y="782" width="40" height="24" rx="12" fill="#2E766E"/>
+  <circle cx="774" cy="794" r="9" fill="#DFFBF4"/>
+  <circle cx="421" cy="839" r="12" fill="#24413F"/>
+  <path d="M421 831v8l5 3" fill="none" stroke="#6FD9B4" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="442" y="834" class="muted">开灯</text>
+  <rect x="442" y="842" width="128" height="42" rx="12" fill="#1B2D37" stroke="#4E7B75" stroke-opacity="0.45"/>
+  <text x="506" y="870" text-anchor="middle" class="num" font-size="21">08:30</text>
+  <circle cx="625" cy="839" r="12" fill="#313141"/>
+  <path d="M629 832a7 7 0 1 0 1 13 8 8 0 0 1-7-11z" fill="#A7A9D5"/>
+  <text x="646" y="834" class="muted">关灯</text>
+  <rect x="646" y="842" width="140" height="42" rx="12" fill="#1B2D37" stroke="#5C5C78" stroke-opacity="0.45"/>
+  <text x="716" y="870" text-anchor="middle" class="num" font-size="21">20:30</text>
+  <path d="M582 857h48m-5-5 5 5-5 5" fill="none" stroke="#526C7A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="414" y="915" class="tiny">24 小时制 · 每天重复</text>
+  <text x="786" y="915" text-anchor="end" class="tiny" fill="#64C9C7">已应用</text>
+
+  <!-- Footer -->
+  <circle cx="400" cy="968" r="3.5" fill="#58D9AE"/>
+  <text x="411" y="972" class="muted">状态已同步 · 刚刚</text>
+  <g fill="#1B2C37" stroke="#FFFFFF" stroke-opacity="0.05">
+    <rect x="570" y="950" width="50" height="36" rx="11"/>
+    <rect x="628" y="950" width="50" height="36" rx="11"/>
+    <rect x="686" y="950" width="50" height="36" rx="11"/>
+    <rect x="744" y="950" width="62" height="36" rx="11"/>
+  </g>
+  <path d="M590 963a7 7 0 1 1 1 10M590 963v6h6" fill="none" stroke="#9BB2BE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M646 963h14M650 959l-4 4 4 4M654 973l4-4-4-4" fill="none" stroke="#9BB2BE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M704 961v14M698 965l6-4 6 4M698 971l6 4 6-4" fill="none" stroke="#9BB2BE" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="763" cy="968" r="2" fill="#9BB2BE"/><circle cx="775" cy="968" r="2" fill="#9BB2BE"/><circle cx="787" cy="968" r="2" fill="#9BB2BE"/>
+  <line x1="394" y1="1004" x2="806" y2="1004" stroke="#FFFFFF" stroke-opacity="0.04"/>
+  <text x="394" y="1027" class="tiny">蓝牙直连</text>
+  <text x="806" y="1027" text-anchor="end" class="tiny">高级设置  ›</text>
+</svg>

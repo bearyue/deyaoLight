@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1080" viewBox="0 0 1000 1080">
+<defs>
+  <style>
+    .t{font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+    .ink{fill:#16283D}.sec{fill:#6B8098}.mut{fill:#9AABBD}
+    .h1{font-size:23px;font-weight:700}.h2{font-size:14px;font-weight:600}
+    .lbl{font-size:13px;font-weight:600}.sm{font-size:11px}.val{font-size:30px;font-weight:700}
+  </style>
+  <linearGradient id="heroWarm" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FDF3E4"/><stop offset="1" stop-color="#F6DFC0"/>
+  </linearGradient>
+  <linearGradient id="heroOff" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#F2F6FA"/><stop offset="1" stop-color="#E4ECF4"/>
+  </linearGradient>
+  <linearGradient id="glowWarm" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#E8B96F"/><stop offset="1" stop-color="#C88C46"/>
+  </linearGradient>
+  <linearGradient id="glowOff" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#C9D6E3"/><stop offset="1" stop-color="#9FB2C5"/>
+  </linearGradient>
+  <linearGradient id="blueBtn" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#1B7FED"/><stop offset="1" stop-color="#4FA8FF"/>
+  </linearGradient>
+  <linearGradient id="offBtn" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#EAF0F6"/><stop offset="1" stop-color="#DCE6F0"/>
+  </linearGradient>
+  <filter id="cardSh" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="3" stdDeviation="7" flood-color="#16283D" flood-opacity="0.06"/>
+  </filter>
+  <filter id="btnSh" x="-20%" y="-40%" width="140%" height="180%">
+    <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1B7FED" flood-opacity="0.32"/>
+  </filter>
+  <filter id="orbSh" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="14"/>
+  </filter>
+</defs>
+
+<rect width="1000" height="1080" fill="#E9EEF5"/>
+<text class="t ink" x="40" y="34" style="font-size:19px;font-weight:700">水族灯 · 设计稿 v2</text>
+<text class="t sec" x="40" y="56" style="font-size:12px">沉浸光效头图 · 彩色场景卡 · 底部固定开关栏（高频操作置底）</text>
+
+<!-- ============ PHONE 1 : ON ============ -->
+<g transform="translate(40,76)">
+  <rect width="440" height="968" rx="40" fill="#FFFFFF" filter="url(#cardSh)"/>
+  <rect x="1" y="1" width="438" height="966" rx="39" fill="none" stroke="#E6ECF3" stroke-width="1.5"/>
+  <!-- status -->
+  <text class="t ink" x="28" y="34" style="font-size:13px;font-weight:600">22:35</text>
+  <g transform="translate(348,22)" fill="#16283D">
+    <rect x="0" y="4" width="17" height="9" rx="2"/><rect x="20" y="4" width="17" height="9" rx="2" opacity=".35"/>
+    <path d="M44 13 L47 4 L50 13 Z"/><rect x="55" y="3" width="4" height="11" rx="1"/><rect x="61" y="1" width="4" height="13" rx="1"/>
+  </g>
+  <text class="t sec" x="382" y="34" style="font-size:12px">78%</text>
+
+  <!-- hero -->
+  <rect x="18" y="52" width="404" height="176" rx="22" fill="url(#heroWarm)"/>
+  <circle cx="104" cy="140" r="58" fill="#C88C46" opacity="0.30" filter="url(#orbSh)"/>
+  <circle cx="104" cy="140" r="46" fill="url(#glowWarm)"/>
+  <circle cx="104" cy="140" r="30" fill="#fff" opacity="0.18"/>
+  <path d="M104 118 a13 13 0 0 0 -8 23 v6 h16 v-6 a13 13 0 0 0 -8 -23 z" fill="#fff"/>
+  <rect x="99" y="149" width="10" height="3" rx="1.5" fill="#fff"/>
+  <text class="t ink" x="170" y="108" style="font-size:12px;font-weight:600" fill="#A9743A">当前场景</text>
+  <text class="t ink" x="170" y="142" style="font-size:27px;font-weight:700">鹦鹉</text>
+  <text class="t sec" x="170" y="166" style="font-size:12px">水族灯 LBY003</text>
+  <g transform="translate(170,180)">
+    <circle cx="5" cy="5" r="5" fill="#22B573"/>
+    <text class="t" x="16" y="9" style="font-size:11px" fill="#22B573">已连接 · 灯已开启</text>
+  </g>
+
+  <!-- brightness card -->
+  <rect x="18" y="240" width="404" height="104" rx="18" fill="#fff" stroke="#EDF1F6"/>
+  <text class="t sec lbl" x="38" y="268">亮度</text>
+  <text class="t ink val" x="402" y="274" text-anchor="end">10</text>
+  <rect x="38" y="292" width="364" height="8" rx="4" fill="#EDF1F6"/>
+  <rect x="38" y="292" width="364" height="8" rx="4" fill="#C88C46"/>
+  <circle cx="402" cy="296" r="11" fill="#fff" stroke="#C88C46" stroke-width="4"/>
+  <text class="t mut sm" x="38" y="328">柔和</text><text class="t mut sm" x="402" y="328" text-anchor="end">明亮</text>
+
+  <!-- scenes -->
+  <text class="t sec lbl" x="26" y="374">场景模式</text>
+  <g class="t" text-anchor="middle">
+    <g transform="translate(52,398)"><circle cx="22" cy="22" r="20" fill="#C6C634"/><circle cx="22" cy="22" r="20" fill="none" stroke="#fff" stroke-width="3"/><text x="22" y="59" class="sm sec">金龙</text></g>
+    <g transform="translate(118,398)"><circle cx="22" cy="22" r="20" fill="#C8C872"/><text x="22" y="59" class="sm sec">绿皮</text></g>
+    <g transform="translate(184,398)"><circle cx="22" cy="22" r="20" fill="#C8A0A0"/><text x="22" y="59" class="sm sec">锦鲤</text></g>
+    <g transform="translate(250,398)"><circle cx="22" cy="22" r="20" fill="#C88C46"/><text x="22" y="59" class="sm sec">红龙</text></g>
+    <g transform="translate(316,398)"><circle cx="22" cy="22" r="20" fill="#C8B043"/><text x="22" y="59" class="sm sec">金鱼</text></g>
+    <g transform="translate(382,398)"><circle cx="22" cy="22" r="20" fill="#C88C46" stroke="#1B7FED" stroke-width="3"/><circle cx="22" cy="22" r="26" fill="none" stroke="#1B7FED" stroke-width="1.5" opacity=".5"/><text x="22" y="59" class="sm" fill="#1B7FED" style="font-weight:600">鹦鹉</text></g>
+    <g transform="translate(52,472)"><circle cx="22" cy="22" r="20" fill="#B4C872"/><text x="22" y="59" class="sm sec">雷龙</text></g>
+    <g transform="translate(118,472)"><circle cx="22" cy="22" r="20" fill="#A0C8A0"/><text x="22" y="59" class="sm sec">水草</text></g>
+    <g transform="translate(184,472)"><circle cx="22" cy="22" r="20" fill="#508CC8"/><text x="22" y="59" class="sm sec">海水</text></g>
+    <g transform="translate(250,472)"><circle cx="22" cy="22" r="20" fill="#96461E"/><text x="22" y="59" class="sm sec">日落</text></g>
+    <g transform="translate(316,472)"><circle cx="22" cy="22" r="20" fill="#C8B043"/><text x="22" y="59" class="sm sec">溪流</text></g>
+    <g transform="translate(382,472)"><circle cx="22" cy="22" r="20" fill="#fff" stroke="#D5E0EA" stroke-width="2"/><text x="22" y="26" class="h2 sec">+</text><text x="22" y="59" class="sm sec">手动</text></g>
+  </g>
+
+  <!-- color card -->
+  <rect x="18" y="552" width="404" height="146" rx="18" fill="#fff" stroke="#EDF1F6"/>
+  <text class="t sec lbl" x="38" y="580">颜色</text>
+  <rect x="330" y="566" width="72" height="22" rx="11" fill="#C88C46"/>
+  <text class="t" x="366" y="581" text-anchor="middle" style="font-size:11px" fill="#fff">C88C46</text>
+  <g transform="translate(38,604)">
+    <text class="t" x="0" y="10" style="font-size:12px;font-weight:600" fill="#E8534B">R</text>
+    <rect x="18" y="3" width="300" height="6" rx="3" fill="#F2E3E1"/><rect x="18" y="3" width="235" height="6" rx="3" fill="#E8534B"/><circle cx="253" cy="6" r="8" fill="#fff" stroke="#E8534B" stroke-width="3"/>
+    <text class="t sec" x="344" y="11" style="font-size:12px">200</text>
+  </g>
+  <g transform="translate(38,632)">
+    <text class="t" x="0" y="10" style="font-size:12px;font-weight:600" fill="#2FA36B">G</text>
+    <rect x="18" y="3" width="300" height="6" rx="3" fill="#E2F1E9"/><rect x="18" y="3" width="165" height="6" rx="3" fill="#2FA36B"/><circle cx="183" cy="6" r="8" fill="#fff" stroke="#2FA36B" stroke-width="3"/>
+    <text class="t sec" x="344" y="11" style="font-size:12px">140</text>
+  </g>
+  <g transform="translate(38,660)">
+    <text class="t" x="0" y="10" style="font-size:12px;font-weight:600" fill="#2B7FE8">B</text>
+    <rect x="18" y="3" width="300" height="6" rx="3" fill="#E2ECF8"/><rect x="18" y="3" width="82" height="6" rx="3" fill="#2B7FE8"/><circle cx="100" cy="6" r="8" fill="#fff" stroke="#2B7FE8" stroke-width="3"/>
+    <text class="t sec" x="344" y="11" style="font-size:12px">70</text>
+  </g>
+
+  <!-- timer card -->
+  <rect x="18" y="710" width="404" height="88" rx="18" fill="#fff" stroke="#EDF1F6"/>
+  <text class="t sec lbl" x="38" y="740">定时</text>
+  <g transform="translate(356,716)"><rect width="46" height="26" rx="13" fill="#1B7FED"/><circle cx="33" cy="13" r="9.5" fill="#fff"/></g>
+  <rect x="38" y="752" width="164" height="32" rx="10" fill="#F4F7FA"/>
+  <text class="t" x="120" y="773" text-anchor="middle" style="font-size:14px;font-weight:600" fill="#16283D">开灯 08:30</text>
+  <text class="t mut" x="220" y="773" text-anchor="middle" style="font-size:14px">→</text>
+  <rect x="258" y="752" width="164" height="32" rx="10" fill="#F4F7FA"/>
+  <text class="t" x="340" y="773" text-anchor="middle" style="font-size:14px;font-weight:600" fill="#16283D">关灯 20:30</text>
+
+  <!-- bottom fixed bar -->
+  <rect x="0" y="836" width="440" height="132" rx="0" fill="#fff"/>
+  <rect x="0" y="836" width="440" height="1" fill="#EDF1F6"/>
+  <g transform="translate(40,862)">
+    <circle cx="24" cy="24" r="23" fill="#F4F7FA"/><text class="t sec" x="24" y="30" text-anchor="middle" style="font-size:17px">⟳</text>
+    <text class="t mut sm" x="24" y="66" text-anchor="middle">刷新</text>
+  </g>
+  <g transform="translate(376,862)">
+    <circle cx="24" cy="24" r="23" fill="#F4F7FA"/><text class="t sec" x="24" y="30" text-anchor="middle" style="font-size:17px">⋯</text>
+    <text class="t mut sm" x="24" y="66" text-anchor="middle">更多</text>
+  </g>
+  <g transform="translate(104,854)" filter="url(#btnSh)">
+    <rect width="232" height="64" rx="32" fill="url(#blueBtn)"/>
+    <g transform="translate(88,32)" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+      <path d="M0 -11 v11"/><path d="M-9 -14 a13 13 0 1 0 18 0"/>
+    </g>
+    <text class="t" x="146" y="40" text-anchor="middle" style="font-size:19px;font-weight:600" fill="#fff">关灯</text>
+  </g>
+  <rect x="193" y="942" width="54" height="4" rx="2" fill="#D5DEE8"/>
+</g>
+
+<!-- ============ PHONE 2 : OFF ============ -->
+<g transform="translate(520,76)">
+  <rect width="440" height="968" rx="40" fill="#FFFFFF" filter="url(#cardSh)"/>
+  <rect x="1" y="1" width="438" height="966" rx="39" fill="none" stroke="#E6ECF3" stroke-width="1.5"/>
+  <text class="t ink" x="28" y="34" style="font-size:13px;font-weight:600">22:35</text>
+  <g transform="translate(348,22)" fill="#16283D">
+    <rect x="0" y="4" width="17" height="9" rx="2"/><rect x="20" y="4" width="17" height="9" rx="2" opacity=".35"/>
+    <path d="M44 13 L47 4 L50 13 Z"/><rect x="55" y="3" width="4" height="11" rx="1"/><rect x="61" y="1" width="4" height="13" rx="1"/>
+  </g>
+  <text class="t sec" x="382" y="34" style="font-size:12px">78%</text>
+
+  <rect x="18" y="52" width="404" height="176" rx="22" fill="url(#heroOff)"/>
+  <circle cx="104" cy="140" r="58" fill="#9FB2C5" opacity="0.35" filter="url(#orbSh)"/>
+  <circle cx="104" cy="140" r="46" fill="url(#glowOff)"/>
+  <path d="M104 118 a13 13 0 0 0 -8 23 v6 h16 v-6 a13 13 0 0 0 -8 -23 z" fill="#fff" opacity=".85"/>
+  <rect x="99" y="149" width="10" height="3" rx="1.5" fill="#fff"/>
+  <text class="t sec" x="170" y="108" style="font-size:12px;font-weight:600">当前场景</text>
+  <text class="t" x="170" y="142" style="font-size:27px;font-weight:700" fill="#7A8FA5">海水</text>
+  <text class="t sec" x="170" y="166" style="font-size:12px">水族灯 LBY003</text>
+  <g transform="translate(170,180)">
+    <circle cx="5" cy="5" r="5" fill="#9AABBD"/>
+    <text class="t" x="16" y="9" style="font-size:11px" fill="#9AABBD">已连接 · 灯已关闭</text>
+  </g>
+
+  <rect x="18" y="240" width="404" height="104" rx="18" fill="#fff" stroke="#EDF1F6"/>
+  <text class="t sec lbl" x="38" y="268">亮度</text>
+  <text class="t ink val" x="402" y="274" text-anchor="end">10</text>
+  <rect x="38" y="292" width="364" height="8" rx="4" fill="#EDF1F6"/>
+  <circle cx="402" cy="296" r="11" fill="#fff" stroke="#C9D6E3" stroke-width="4"/>
+  <text class="t mut sm" x="38" y="328">柔和</text><text class="t mut sm" x="402" y="328" text-anchor="end">明亮</text>
+
+  <text class="t sec lbl" x="26" y="374">场景模式</text>
+  <g class="t" text-anchor="middle">
+    <g transform="translate(52,398)"><circle cx="22" cy="22" r="20" fill="#C6C634" opacity=".55"/><text x="22" y="59" class="sm sec">金龙</text></g>
+    <g transform="translate(118,398)"><circle cx="22" cy="22" r="20" fill="#C8C872" opacity=".55"/><text x="22" y="59" class="sm sec">绿皮</text></g>
+    <g transform="translate(184,398)"><circle cx="22" cy="22" r="20" fill="#C8A0A0" opacity=".55"/><text x="22" y="59" class="sm sec">锦鲤</text></g>
+    <g transform="translate(250,398)"><circle cx="22" cy="22" r="20" fill="#C88C46" opacity=".55"/><text x="22" y="59" class="sm sec">红龙</text></g>
+    <g transform="translate(316,398)"><circle cx="22" cy="22" r="20" fill="#C8B043" opacity=".55"/><text x="22" y="59" class="sm sec">金鱼</text></g>
+    <g transform="translate(382,398)"><circle cx="22" cy="22" r="20" fill="#C88C46" opacity=".55"/><text x="22" y="59" class="sm sec">鹦鹉</text></g>
+    <g transform="translate(52,472)"><circle cx="22" cy="22" r="20" fill="#B4C872" opacity=".55"/><text x="22" y="59" class="sm sec">雷龙</text></g>
+    <g transform="translate(118,472)"><circle cx="22" cy="22" r="20" fill="#A0C8A0" opacity=".55"/><text x="22" y="59" class="sm sec">水草</text></g>
+    <g transform="translate(184,472)"><circle cx="22" cy="22" r="20" fill="#508CC8" stroke="#1B7FED" stroke-width="3"/><circle cx="22" cy="22" r="26" fill="none" stroke="#1B7FED" stroke-width="1.5" opacity=".5"/><text x="22" y="59" class="sm" fill="#1B7FED" style="font-weight:600">海水</text></g>
+    <g transform="translate(250,472)"><circle cx="22" cy="22" r="20" fill="#96461E" opacity=".55"/><text x="22" y="59" class="sm sec">日落</text></g>
+    <g transform="translate(316,472)"><circle cx="22" cy="22" r="20" fill="#C8B043" opacity=".55"/><text x="22" y="59" class="sm sec">溪流</text></g>
+    <g transform="translate(382,472)"><circle cx="22" cy="22" r="20" fill="#fff" stroke="#D5E0EA" stroke-width="2"/><text x="22" y="26" class="h2 sec">+</text><text x="22" y="59" class="sm sec">手动</text></g>
+  </g>
+
+  <rect x="18" y="552" width="404" height="146" rx="18" fill="#fff" stroke="#EDF1F6"/>
+  <text class="t sec lbl" x="38" y="580">颜色</text>
+  <rect x="330" y="566" width="72" height="22" rx="11" fill="#508CC8"/>
+  <text class="t" x="366" y="581" text-anchor="middle" style="font-size:11px" fill="#fff">508CC8</text>
+  <g transform="translate(38,604)">
+    <text class="t" x="0" y="10" style="font-size:12px;font-weight:600" fill="#E8534B">R</text>
+    <rect x="18" y="3" width="300" height="6" rx="3" fill="#F2E3E1"/><rect x="18" y="3" width="94" height="6" rx="3" fill="#E8534B"/><circle cx="112" cy="6" r="8" fill="#fff" stroke="#E8534B" stroke-width="3"/>
+    <text class="t sec" x="344" y="11" style="font-size:12px">80</text>
+  </g>
+  <g transform="translate(38,632)">
+    <text class="t" x="0" y="10" style="font-size:12px;font-weight:600" fill="#2FA36B">G</text>
+    <rect x="18" y="3" width="300" height="6" rx="3" fill="#E2F1E9"/><rect x="18" y="3" width="165" height="6" rx="3" fill="#2FA36B"/><circle cx="183" cy="6" r="8" fill="#fff" stroke="#2FA36B" stroke-width="3"/>
+    <text class="t sec" x="344" y="11" style="font-size:12px">140</text>
+  </g>
+  <g transform="translate(38,660)">
+    <text class="t" x="0" y="10" style="font-size:12px;font-weight:600" fill="#2B7FE8">B</text>
+    <rect x="18" y="3" width="300" height="6" rx="3" fill="#E2ECF8"/><rect x="18" y="3" width="235" height="6" rx="3" fill="#2B7FE8"/><circle cx="253" cy="6" r="8" fill="#fff" stroke="#2B7FE8" stroke-width="3"/>
+    <text class="t sec" x="344" y="11" style="font-size:12px">200</text>
+  </g>
+
+  <rect x="18" y="710" width="404" height="88" rx="18" fill="#fff" stroke="#EDF1F6"/>
+  <text class="t sec lbl" x="38" y="740">定时</text>
+  <g transform="translate(356,716)"><rect width="46" height="26" rx="13" fill="#E4ECF4"/><circle cx="13" cy="13" r="9.5" fill="#fff" stroke="#C4D2E0" stroke-width="1"/></g>
+  <rect x="38" y="752" width="164" height="32" rx="10" fill="#F4F7FA"/>
+  <text class="t" x="120" y="773" text-anchor="middle" style="font-size:14px;font-weight:600" fill="#16283D">开灯 08:30</text>
+  <text class="t mut" x="220" y="773" text-anchor="middle" style="font-size:14px">→</text>
+  <rect x="258" y="752" width="164" height="32" rx="10" fill="#F4F7FA"/>
+  <text class="t" x="340" y="773" text-anchor="middle" style="font-size:14px;font-weight:600" fill="#16283D">关灯 20:30</text>
+
+  <rect x="0" y="836" width="440" height="132" fill="#fff"/>
+  <rect x="0" y="836" width="440" height="1" fill="#EDF1F6"/>
+  <g transform="translate(40,862)">
+    <circle cx="24" cy="24" r="23" fill="#F4F7FA"/><text class="t sec" x="24" y="30" text-anchor="middle" style="font-size:17px">⟳</text>
+    <text class="t mut sm" x="24" y="66" text-anchor="middle">刷新</text>
+  </g>
+  <g transform="translate(376,862)">
+    <circle cx="24" cy="24" r="23" fill="#F4F7FA"/><text class="t sec" x="24" y="30" text-anchor="middle" style="font-size:17px">⋯</text>
+    <text class="t mut sm" x="24" y="66" text-anchor="middle">更多</text>
+  </g>
+  <g transform="translate(104,854)">
+    <rect width="232" height="64" rx="32" fill="url(#offBtn)" stroke="#D9E4EF" stroke-width="1.5"/>
+    <g transform="translate(88,32)" fill="none" stroke="#5A7189" stroke-width="3.2" stroke-linecap="round">
+      <path d="M0 -11 v11"/><path d="M-9 -14 a13 13 0 1 0 18 0"/>
+    </g>
+    <text class="t" x="146" y="40" text-anchor="middle" style="font-size:19px;font-weight:600" fill="#4A6076">开灯</text>
+  </g>
+  <rect x="193" y="942" width="54" height="4" rx="2" fill="#D5DEE8"/>
+</g>
+</svg>
