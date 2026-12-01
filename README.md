@@ -1,4 +1,4 @@
-# AquaLight — macOS + Android 水族灯控制
+# 德垚水草灯 AquaLight — macOS + Android 水族灯控制
 
 把「万物亿联」小程序控制的蓝牙水族灯（ID:0335）搬到 macOS 菜单栏和 Android App。
 
