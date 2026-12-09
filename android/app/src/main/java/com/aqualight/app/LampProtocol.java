@@ -160,9 +160,9 @@ public final class LampProtocol {
      * [8] R [9] G [10] B
      */
     public static State parseState(byte[] payload) {
-        if (payload == null || payload.length < 11) return null;
+        if (payload == null || payload.length < 11 || (payload[0] & 0xFF) > 1) return null;
         return new State(
-                (payload[0] & 0xFF) != 0,
+                (payload[0] & 0xFF) == 1,
                 payload[2] & 0xFF,
                 payload[3] & 0xFF,
                 payload[4] & 0xFF,

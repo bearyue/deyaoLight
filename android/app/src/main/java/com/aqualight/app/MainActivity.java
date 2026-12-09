@@ -61,6 +61,7 @@ public final class MainActivity extends Activity {
     private boolean connected;
     private boolean connecting;
     private boolean awaitingBluetoothSetup;
+    private boolean gatewayStarting;
     private Boolean widgetPowerRequest;
     private boolean powerOn = true;
     private int brightness = 10;
@@ -119,7 +120,8 @@ public final class MainActivity extends Activity {
         ble = new BLEController(this, bleListener);
         bleStatus("未连接", false, false);
         if (savedInstanceState == null) readWidgetPowerRequest(getIntent());
-        ensurePermissionsAndStart();
+        if (GatewayService.running) bleStatus("网关模式运行中，手动控制已暂停", false, false);
+        else ensurePermissionsAndStart();
     }
 
     @Override
@@ -133,6 +135,11 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         if (!readWidgetPowerRequest(intent)) return;
+        if (GatewayService.running || gatewayStarting) {
+            widgetPowerRequest = null;
+            Toast.makeText(this, "请先停止网关模式，再使用手动控制", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (connected) applyWidgetPowerRequest();
         else ensurePermissionsAndStart();
     }
@@ -184,6 +191,10 @@ public final class MainActivity extends Activity {
     }
 
     private void ensurePermissionsAndStart() {
+        if (GatewayService.running || gatewayStarting) {
+            Toast.makeText(this, "请先停止网关模式，再使用手动控制", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (ble == null || connecting || awaitingBluetoothSetup) return;
         List<String> missing = BLEController.missingPermissions(this);
         if (!missing.isEmpty()) {
@@ -886,6 +897,8 @@ public final class MainActivity extends Activity {
         title.setPadding(dp(4), 0, dp(4), 0);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) title.setAccessibilityHeading(true);
         sheet.addView(title, wrapParams());
+        sheet.addView(deviceAction(R.drawable.ic_link, "HA 网关模式", "选择当前灯并配置局域网开关灯",
+                0xFF135CBD, 0xFFE5F0FF, dialog, this::showGatewayDialog), cardParams(16));
         sheet.addView(deviceAction(R.drawable.ic_refresh, "重新扫描", "查找附近的水族灯",
                 0xFF135CBD, 0xFFE5F0FF, dialog, this::ensurePermissionsAndStart), cardParams(16));
         sheet.addView(deviceAction(R.drawable.ic_wifi_off, "断开连接", "结束当前蓝牙连接或扫描",
@@ -917,6 +930,72 @@ public final class MainActivity extends Activity {
         dialog.show();
         window.setLayout(Math.min(rootView.getWidth() - dp(32), dp(440)),
                 WindowManager.LayoutParams.WRAP_CONTENT);
+    }
+
+    private void showGatewayDialog() {
+        android.content.SharedPreferences prefs = getSharedPreferences(GatewayService.PREFS, MODE_PRIVATE);
+        String address = prefs.getString(GatewayService.ADDRESS, "未选择");
+        String token = prefs.getString(GatewayService.TOKEN, "");
+        if (token.isEmpty()) {
+            byte[] random = new byte[32];
+            new java.security.SecureRandom().nextBytes(random);
+            StringBuilder result = new StringBuilder();
+            for (byte b : random) result.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
+            token = result.toString();
+            prefs.edit().putString(GatewayService.TOKEN, token).apply();
+        }
+        final String credential = token;
+        String[] actions = GatewayService.running
+                ? new String[]{"停止网关", "复制令牌"}
+                : new String[]{"选择当前连接的 LBY003", "开启网关", "复制令牌"};
+        new AlertDialog.Builder(this).setTitle("HA 网关模式\n" + (GatewayService.running ? "运行中" : "已停止")
+                + " · 目标：" + address + " · 端口：" + GatewayService.PORT)
+                .setItems(actions, (dialog, which) -> {
+                    if (GatewayService.running && which == 0) {
+                        stopService(new Intent(this, GatewayService.class));
+                        gatewayStarting = false;
+                        bleStatus("网关已停止，可重新连接", false, false);
+                    } else if ((!GatewayService.running && which == 2) || (GatewayService.running && which == 1)) {
+                        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("AquaLight token", credential));
+                        Toast.makeText(this, "令牌已复制", Toast.LENGTH_SHORT).show();
+                    } else if (which == 0) {
+                        String name = ble.currentName();
+                        String selected = ble.currentAddress();
+                        if (selected == null || name == null || !name.equalsIgnoreCase("LBY003")) {
+                            Toast.makeText(this, "请先连接名称为 LBY003 的目标灯", Toast.LENGTH_LONG).show();
+                        } else {
+                            prefs.edit().putString(GatewayService.ADDRESS, selected).apply();
+                            Toast.makeText(this, "已选择当前 LBY003", Toast.LENGTH_SHORT).show();
+                        }
+                    } else {
+                        if ("未选择".equals(address) || !BLEController.missingPermissions(this).isEmpty() || !ble.isBluetoothEnabled()) {
+                            Toast.makeText(this, "请选择目标并开启蓝牙、授予权限", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT <= 30
+                                && checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            new AlertDialog.Builder(this).setTitle("允许后台蓝牙扫描")
+                                    .setMessage("Android 10/11 锁屏后发现灯需要定位权限设为始终允许。应用仅使用该权限扫描蓝牙设备。请在应用权限设置中修改后重新开启网关。")
+                                    .setPositiveButton("打开设置", (d, w) -> startActivity(new Intent(
+                                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            android.net.Uri.parse("package:" + getPackageName()))))
+                                    .setNegativeButton("取消", null).show();
+                            return;
+                        }
+                        gatewayStarting = true;
+                        ble.disconnect();
+                        bleStatus("网关模式运行中，手动控制已暂停", false, false);
+                        Intent service = new Intent(this, GatewayService.class);
+                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+                        gatewayStarting = false;
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1003);
+                        }
+                    }
+                }).setNegativeButton("关闭", null).show();
     }
 
     private View deviceAction(int iconRes, String title, String detail, int tint, int iconBackground,

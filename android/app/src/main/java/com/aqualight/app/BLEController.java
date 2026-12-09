@@ -13,6 +13,8 @@ import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.bluetooth.le.BluetoothLeScanner;
 import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanSettings;
 import android.bluetooth.le.ScanRecord;
 import android.bluetooth.le.ScanResult;
 import android.content.Context;
@@ -71,6 +73,9 @@ public final class BLEController {
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic writeChar;
     private BluetoothGattCharacteristic notifyChar;
+    /** The last device object obtained from a scan. Reuse it for connection retries
+     * instead of starting another scan (Android throttles scans aggressively). */
+    private BluetoothDevice gatewayDevice;
 
     private ScanCallback activeScan;
     private boolean subscribed;
@@ -78,11 +83,78 @@ public final class BLEController {
     private boolean connected;
     private boolean writing;
     private int writeAttempts;
+    private boolean gatewaySession;
+    private GatewayListener gatewayListener;
+    private String deviceAddress;
+    private String deviceName;
+    private String gatewayAddress;
+    private int sessionGeneration;
+
+    public interface GatewayListener {
+        void onReady();
+        void onFailure(String message);
+        void onState(LampProtocol.State state);
+        void onWriteComplete();
+    }
+
+    public String currentAddress() { return connected ? deviceAddress : null; }
+    public String currentName() { return connected ? deviceName : null; }
+
+    @SuppressLint("MissingPermission")
+    public void connectGateway(String address, GatewayListener callback) {
+        closeGatt();
+        gatewaySession = true;
+        gatewayListener = callback;
+        if (!missingPermissions(context).isEmpty() || !isBluetoothEnabled()) {
+            failConnection("蓝牙不可用或缺少权限");
+            return;
+        }
+        if (!BluetoothAdapter.checkBluetoothAddress(address)) {
+            failConnection("目标地址无效");
+            return;
+        }
+        gatewayAddress = address;
+        startScan();
+    }
+
+    /**
+     * Retry a gateway connection without scanning again when the target was already
+     * discovered for this request. Repeated scan/connect cycles are a common trigger
+     * for Android's generic GATT status 133 and the scan throttle.
+     */
+    @SuppressLint("MissingPermission")
+    public void retryGateway(String address, GatewayListener callback) {
+        closeGatt();
+        gatewaySession = true;
+        gatewayListener = callback;
+        gatewayAddress = address;
+        if (!missingPermissions(context).isEmpty() || !isBluetoothEnabled()) {
+            failConnection("蓝牙不可用或缺少权限");
+            return;
+        }
+        BluetoothDevice device = gatewayDevice;
+        if (device == null || !device.getAddress().equalsIgnoreCase(address)) {
+            // No scan result yet (for example, the first scan timed out).
+            startScan();
+            return;
+        }
+        Log.d(TAG, "使用已发现设备直接重连，避免重复扫描");
+        main.postDelayed(() -> {
+            if (gatewaySession && gatewayListener == callback) {
+                connectDiscovered(device, deviceName == null ? LampProtocol.DEVICE_NAME : deviceName);
+            }
+        }, 1200L);
+    }
 
     private final Runnable scanTimeout = () -> {
         stopScan();
-        status(isBluetoothEnabled() ? "未发现水族灯，请靠近后重试" : "蓝牙已关闭，请开启后重试");
+        scanFailure(isBluetoothEnabled() ? "未发现水族灯，请靠近后重试" : "蓝牙已关闭，请开启后重试");
     };
+
+    private void scanFailure(String message) {
+        if (gatewaySession) failConnection(message);
+        else status(message);
+    }
 
     private final Runnable connectionTimeout = () -> failConnection("连接超时，请重试");
     private final Runnable refreshTimeout = () -> {
@@ -107,6 +179,29 @@ public final class BLEController {
         closeGatt();
     }
 
+    /** Allow the controller time to send the BLE disconnect before closing the client. */
+    @SuppressLint("MissingPermission")
+    public void stopGracefully(Runnable onClosed) {
+        BluetoothGatt oldGatt = gatt;
+        gatt = null;
+        closeGatt();
+        if (oldGatt == null) {
+            onClosed.run();
+            return;
+        }
+        try {
+            oldGatt.disconnect();
+        } catch (SecurityException ignored) {
+        }
+        main.postDelayed(() -> {
+            try {
+                oldGatt.close();
+            } catch (SecurityException ignored) {
+            }
+            onClosed.run();
+        }, 1000);
+    }
+
     public static List<String> missingPermissions(Context context) {
         List<String> missing = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -128,20 +223,20 @@ public final class BLEController {
     @SuppressLint("MissingPermission")
     private void startScan() {
         if (!missingPermissions(context).isEmpty()) {
-            status("需要蓝牙权限");
+            scanFailure("需要蓝牙权限");
             return;
         }
         if (adapter == null) {
-            status("设备不支持蓝牙");
+            scanFailure("设备不支持蓝牙");
             return;
         }
         if (!isBluetoothEnabled()) {
-            status("请开启蓝牙");
+            scanFailure("请开启蓝牙");
             return;
         }
         scanner = adapter.getBluetoothLeScanner();
         if (scanner == null) {
-            status("蓝牙扫描不可用");
+            scanFailure("蓝牙扫描不可用");
             return;
         }
         activeScan = new ScanCallback() {
@@ -157,17 +252,24 @@ public final class BLEController {
                 main.post(() -> {
                     if (activeScan != this) return;
                     stopScan();
-                    status("扫描失败（" + errorCode + "），请重试");
+                    scanFailure("扫描失败（" + errorCode + "），请重试");
                 });
             }
         };
         try {
-            scanner.startScan(activeScan);
+            if (gatewaySession) {
+                ScanFilter filter = new ScanFilter.Builder().setDeviceAddress(gatewayAddress).build();
+                ScanSettings settings = new ScanSettings.Builder()
+                        .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
+                scanner.startScan(Collections.singletonList(filter), settings, activeScan);
+            } else {
+                scanner.startScan(activeScan);
+            }
             status("正在扫描水族灯…");
-            main.postDelayed(scanTimeout, SCAN_TIMEOUT_MS);
+            main.postDelayed(scanTimeout, gatewaySession ? 5_000L : SCAN_TIMEOUT_MS);
         } catch (SecurityException | IllegalStateException e) {
             stopScan();
-            status("无法开始扫描，请检查蓝牙和权限");
+            scanFailure("无法开始扫描，请检查蓝牙和权限");
         }
     }
 
@@ -192,12 +294,39 @@ public final class BLEController {
         ScanRecord record = result.getScanRecord();
         String name = record != null ? record.getDeviceName() : null;
         try {
-            if (name == null) name = device.getName();
-            if (name == null) return;
-            String upper = name.toUpperCase(Locale.ROOT);
-            if (!upper.contains("LBY") && !upper.contains("AQUA") && !name.contains("水族")) return;
+            if (gatewaySession) {
+                if (!device.getAddress().equalsIgnoreCase(gatewayAddress)) return;
+                if (name == null) name = LampProtocol.DEVICE_NAME;
+            } else {
+                if (name == null) name = device.getName();
+                if (name == null) return;
+                String upper = name.toUpperCase(Locale.ROOT);
+                if (!upper.contains("LBY") && !upper.contains("AQUA") && !name.contains("水族")) return;
+            }
 
             stopScan();
+            deviceAddress = device.getAddress();
+            deviceName = name;
+            if (gatewaySession) {
+                gatewayDevice = device;
+                Log.d(TAG, "目标灯信号 RSSI=" + result.getRssi() + " dBm");
+                int generation = sessionGeneration;
+                String foundName = name;
+                main.postDelayed(() -> {
+                    if (gatewaySession && generation == sessionGeneration)
+                        connectDiscovered(device, foundName);
+                }, 600);
+            } else {
+                connectDiscovered(device, name);
+            }
+        } catch (SecurityException | IllegalStateException e) {
+            failConnection("无法连接，请检查蓝牙和权限");
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private void connectDiscovered(BluetoothDevice device, String name) {
+        try {
             gatt = device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE);
             if (gatt == null) {
                 failConnection("无法连接水族灯，请重试");
@@ -248,6 +377,11 @@ public final class BLEController {
                     return;
                 }
                 subscribed = true;
+                if (gatewaySession) {
+                    main.removeCallbacks(connectionTimeout);
+                    if (gatewayListener != null) gatewayListener.onReady();
+                    return;
+                }
                 status("正在读取灯光状态…");
                 main.postDelayed(() -> {
                     if (g != gatt) return;
@@ -287,6 +421,7 @@ public final class BLEController {
                     return;
                 }
                 writeQueue.poll();
+                if (gatewaySession && gatewayListener != null) gatewayListener.onWriteComplete();
                 writeAttempts = 0;
                 drainQueue();
             });
@@ -375,6 +510,10 @@ public final class BLEController {
             byte[] payload = Arrays.copyOfRange(frame, 6, frame.length);
             LampProtocol.State state = LampProtocol.parseState(payload);
             if (state != null) {
+                if (gatewaySession) {
+                    if (gatewayListener != null) gatewayListener.onState(state);
+                    return;
+                }
                 boolean initial = !connected;
                 boolean refreshed = refreshing;
                 connected = true;
@@ -489,13 +628,21 @@ public final class BLEController {
     }
 
     private void failConnection(String message) {
+        GatewayListener callback = gatewaySession ? gatewayListener : null;
         closeGatt();
+        if (callback != null) callback.onFailure(message);
         status(message);
     }
 
     @SuppressLint("MissingPermission")
     private void closeGatt() {
+        sessionGeneration++;
         stopScan();
+        gatewaySession = false;
+        gatewayListener = null;
+        gatewayAddress = null;
+        deviceAddress = null;
+        deviceName = null;
         main.removeCallbacks(connectionTimeout);
         main.removeCallbacks(refreshTimeout);
         BluetoothGatt oldGatt = gatt;
