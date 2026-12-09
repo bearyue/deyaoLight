@@ -27,6 +27,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -40,7 +41,7 @@ public final class BLEController {
     private static final String TAG = "AquaLight";
 
     public interface Listener {
-        void onStatus(String text, boolean connected);
+        void onStatus(String text, boolean connected, boolean connecting);
 
         void onState(LampProtocol.State state);
     }
@@ -55,6 +56,9 @@ public final class BLEController {
             UUID.fromString("00002902-0000-1000-8000-00805F9B34FB");
 
     private static final long SCAN_TIMEOUT_MS = 15_000L;
+    private static final long CONNECTION_TIMEOUT_MS = 15_000L;
+    private static final long REFRESH_TIMEOUT_MS = 5_000L;
+    private static final int MAX_WRITE_ATTEMPTS = 3;
 
     private final Context context;
     private final Listener listener;
@@ -68,16 +72,22 @@ public final class BLEController {
     private BluetoothGattCharacteristic writeChar;
     private BluetoothGattCharacteristic notifyChar;
 
-    private boolean started;
-    private boolean scanning;
+    private ScanCallback activeScan;
+    private boolean subscribed;
+    private boolean refreshing;
     private boolean connected;
     private boolean writing;
+    private int writeAttempts;
 
     private final Runnable scanTimeout = () -> {
-        if (scanning && !connected) {
-            stopScan();
-            status("未发现水族灯", false);
-        }
+        stopScan();
+        status(isBluetoothEnabled() ? "未发现水族灯，请靠近后重试" : "蓝牙已关闭，请开启后重试");
+    };
+
+    private final Runnable connectionTimeout = () -> failConnection("连接超时，请重试");
+    private final Runnable refreshTimeout = () -> {
+        refreshing = false;
+        status("刷新超时，请重试");
     };
 
     public BLEController(Context context, Listener listener) {
@@ -88,35 +98,13 @@ public final class BLEController {
         adapter = manager != null ? manager.getAdapter() : BluetoothAdapter.getDefaultAdapter();
     }
 
+    @SuppressLint("MissingPermission")
     public boolean isBluetoothEnabled() {
         return adapter != null && adapter.isEnabled();
     }
 
-    public boolean isConnected() {
-        return connected;
-    }
-
-    public void start() {
-        if (started) return;
-        started = true;
-        if (adapter == null) {
-            status("设备不支持蓝牙", false);
-            return;
-        }
-        if (!adapter.isEnabled()) {
-            status("请开启蓝牙", false);
-            return;
-        }
-        startScan();
-    }
-
     public void stop() {
-        stopScan();
         closeGatt();
-        started = false;
-        connected = false;
-        writeQueue.clear();
-        writing = false;
     }
 
     public static List<String> missingPermissions(Context context) {
@@ -139,195 +127,222 @@ public final class BLEController {
 
     @SuppressLint("MissingPermission")
     private void startScan() {
-        if (missingPermissions(context).size() > 0) {
-            status("需要蓝牙权限", false);
+        if (!missingPermissions(context).isEmpty()) {
+            status("需要蓝牙权限");
             return;
         }
-        if (adapter == null || !adapter.isEnabled()) {
-            status("请开启蓝牙", false);
+        if (adapter == null) {
+            status("设备不支持蓝牙");
+            return;
+        }
+        if (!isBluetoothEnabled()) {
+            status("请开启蓝牙");
             return;
         }
         scanner = adapter.getBluetoothLeScanner();
         if (scanner == null) {
-            status("蓝牙扫描不可用", false);
+            status("蓝牙扫描不可用");
             return;
         }
-        stopScan();
-        scanning = true;
-        status("正在扫描水族灯…", false);
+        activeScan = new ScanCallback() {
+            @Override
+            public void onScanResult(int callbackType, ScanResult result) {
+                main.post(() -> {
+                    if (activeScan == this && result != null) onDeviceFound(result);
+                });
+            }
+
+            @Override
+            public void onScanFailed(int errorCode) {
+                main.post(() -> {
+                    if (activeScan != this) return;
+                    stopScan();
+                    status("扫描失败（" + errorCode + "），请重试");
+                });
+            }
+        };
         try {
-            scanner.startScan(scanCallback);
-        } catch (SecurityException e) {
-            scanning = false;
-            status("扫描权限被拒绝", false);
-            return;
+            scanner.startScan(activeScan);
+            status("正在扫描水族灯…");
+            main.postDelayed(scanTimeout, SCAN_TIMEOUT_MS);
+        } catch (SecurityException | IllegalStateException e) {
+            stopScan();
+            status("无法开始扫描，请检查蓝牙和权限");
         }
-        main.removeCallbacks(scanTimeout);
-        main.postDelayed(scanTimeout, SCAN_TIMEOUT_MS);
     }
 
     @SuppressLint("MissingPermission")
     private void stopScan() {
         main.removeCallbacks(scanTimeout);
-        if (scanner != null && scanning) {
+        ScanCallback callback = activeScan;
+        activeScan = null;
+        if (scanner != null && callback != null) {
             try {
-                scanner.stopScan(scanCallback);
-            } catch (SecurityException ignored) {
-                // Permission can disappear while the app is being revoked.
+                scanner.stopScan(callback);
+            } catch (SecurityException | IllegalStateException ignored) {
+                // Bluetooth or its permissions can change during a scan.
             }
         }
-        scanning = false;
+        scanner = null;
     }
 
-    private final ScanCallback scanCallback = new ScanCallback() {
-        @SuppressLint("MissingPermission")
-        @Override
-        public void onScanResult(int callbackType, ScanResult result) {
-            if (!scanning || result == null) return;
-            BluetoothDevice device = result.getDevice();
-            String name = null;
-            try {
-                name = device.getName();
-            } catch (SecurityException ignored) {
-                // Fall through to the scan record.
-            }
-            if (name == null) {
-                ScanRecord record = result.getScanRecord();
-                if (record != null) name = record.getDeviceName();
-            }
+    @SuppressLint("MissingPermission")
+    private void onDeviceFound(ScanResult result) {
+        BluetoothDevice device = result.getDevice();
+        ScanRecord record = result.getScanRecord();
+        String name = record != null ? record.getDeviceName() : null;
+        try {
+            if (name == null) name = device.getName();
             if (name == null) return;
-
             String upper = name.toUpperCase(Locale.ROOT);
-            if (!upper.contains("LBY") && !upper.contains("AQUA") && !name.contains("水族")) {
-                return;
-            }
+            if (!upper.contains("LBY") && !upper.contains("AQUA") && !name.contains("水族")) return;
 
             stopScan();
-            status("发现 " + name + "，正在连接…", false);
-            connect(device);
+            gatt = device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE);
+            if (gatt == null) {
+                failConnection("无法连接水族灯，请重试");
+                return;
+            }
+            status("正在连接 " + name + "…");
+            main.postDelayed(connectionTimeout, CONNECTION_TIMEOUT_MS);
+        } catch (SecurityException | IllegalStateException e) {
+            failConnection("无法连接，请检查蓝牙和权限");
         }
-
-        @Override
-        public void onScanFailed(int errorCode) {
-            scanning = false;
-            status("扫描失败（" + errorCode + "）", false);
-        }
-    };
-
-    @SuppressLint("MissingPermission")
-    private void connect(BluetoothDevice device) {
-        if (missingPermissions(context).size() > 0) {
-            status("需要蓝牙连接权限", false);
-            return;
-        }
-        closeGatt();
-        connected = false;
-        writeQueue.clear();
-        receiveBuffer.reset();
-        status("正在连接 " + LampProtocol.DEVICE_NAME + "…", false);
-        gatt = device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE);
     }
 
     private final BluetoothGattCallback gattCallback = new BluetoothGattCallback() {
-        @Override
-        public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
-            if (newState == BluetoothProfile.STATE_CONNECTED) {
-                connected = true;
-                status("已连接 · 发现服务", true);
-                main.post(g::discoverServices);
-            } else {
-                connected = false;
-                writing = false;
-                writeQueue.clear();
-                status("已断开", false);
-                if (g != null) g.close();
-                if (gatt == g) gatt = null;
-            }
-        }
-
-        @Override
-        public void onServicesDiscovered(BluetoothGatt g, int status) {
-            if (status != BluetoothGatt.GATT_SUCCESS) {
-                status("服务发现失败", false);
-                return;
-            }
-
-            writeChar = null;
-            notifyChar = null;
-            List<BluetoothGattService> services;
-            BluetoothGattService known = g.getService(SERVICE_UUID);
-            if (known != null) {
-                services = Collections.singletonList(known);
-            } else {
-                services = g.getServices();
-            }
-
-            for (BluetoothGattService service : services) {
-                for (BluetoothGattCharacteristic c : service.getCharacteristics()) {
-                    if (WRITE_UUID.equals(c.getUuid())) {
-                        writeChar = c;
-                    } else if (writeChar == null && (c.getProperties()
-                            & (BluetoothGattCharacteristic.PROPERTY_WRITE
-                            | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0) {
-                        writeChar = c;
-                    }
-                    if (NOTIFY_UUID.equals(c.getUuid())) {
-                        notifyChar = c;
-                    } else if (notifyChar == null && (c.getProperties()
-                            & (BluetoothGattCharacteristic.PROPERTY_NOTIFY
-                            | BluetoothGattCharacteristic.PROPERTY_INDICATE)) != 0) {
-                        notifyChar = c;
-                    }
-                }
-            }
-
-            if (writeChar == null) {
-                status("未找到写入特征", false);
-                return;
-            }
-            status("GATT 就绪", true);
-            enableNotify(g);
-            main.postDelayed(() -> write(LampProtocol.queryInfo()), 450);
-            main.postDelayed(() -> refresh(0), 900);
-        }
-
         @SuppressLint("MissingPermission")
+        @Override
+        public void onConnectionStateChange(BluetoothGatt g, int result, int newState) {
+            main.post(() -> {
+                if (g != gatt) return;
+                if (result == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
+                    status("正在查找设备服务…");
+                    try {
+                        if (!g.discoverServices()) failConnection("无法查找设备服务，请重试");
+                    } catch (SecurityException e) {
+                        failConnection("蓝牙连接权限已关闭");
+                    }
+                } else if (result != BluetoothGatt.GATT_SUCCESS
+                        || newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    failConnection(connected ? "连接已断开，点击重新连接" : "连接失败，请靠近水族灯后重试");
+                }
+            });
+        }
+
+        @Override
+        public void onServicesDiscovered(BluetoothGatt g, int result) {
+            main.post(() -> {
+                if (g != gatt) return;
+                if (result == BluetoothGatt.GATT_SUCCESS) configureServices(g);
+                else failConnection("未能读取设备服务，请重试");
+            });
+        }
+
+        @Override
+        public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor descriptor, int result) {
+            main.post(() -> {
+                if (g != gatt || !CCCD_UUID.equals(descriptor.getUuid())) return;
+                if (result != BluetoothGatt.GATT_SUCCESS) {
+                    failConnection("无法接收设备状态，请重试");
+                    return;
+                }
+                subscribed = true;
+                status("正在读取灯光状态…");
+                main.postDelayed(() -> {
+                    if (g != gatt) return;
+                    write(LampProtocol.queryInfo());
+                    main.postDelayed(() -> {
+                        if (g != gatt) return;
+                        write(LampProtocol.syncClock(new GregorianCalendar()));
+                        write(LampProtocol.queryState());
+                    }, 100);
+                }, 450);
+            });
+        }
+
         @Override
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic ch,
                                             byte[] value) {
-            consume(value);
+            main.post(() -> {
+                if (g == gatt && subscribed && ch == notifyChar) consume(value);
+            });
         }
 
         @SuppressWarnings("deprecation")
         @Override
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic ch) {
-            consume(ch.getValue());
+            byte[] value = ch.getValue();
+            onCharacteristicChanged(g, ch, value == null ? null : value.clone());
         }
 
         @Override
         public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic ch,
-                                          int status) {
-            writing = false;
-            main.post(BLEController.this::drainQueue);
+                                          int result) {
+            main.post(() -> {
+                if (g != gatt) return;
+                writing = false;
+                if (result != BluetoothGatt.GATT_SUCCESS) {
+                    failConnection("蓝牙指令发送失败，请重新连接");
+                    return;
+                }
+                writeQueue.poll();
+                writeAttempts = 0;
+                drainQueue();
+            });
         }
     };
 
     @SuppressLint("MissingPermission")
-    private void enableNotify(BluetoothGatt g) {
-        if (notifyChar == null) return;
-        try {
-            g.setCharacteristicNotification(notifyChar, true);
-            BluetoothGattDescriptor descriptor = notifyChar.getDescriptor(CCCD_UUID);
-            if (descriptor != null) {
-                descriptor.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                g.writeDescriptor(descriptor);
+    private void configureServices(BluetoothGatt g) {
+        writeChar = null;
+        notifyChar = null;
+        List<BluetoothGattService> services;
+        BluetoothGattService known = g.getService(SERVICE_UUID);
+        if (known != null) {
+            services = Collections.singletonList(known);
+        } else {
+            services = g.getServices();
+        }
+
+        for (BluetoothGattService service : services) {
+            for (BluetoothGattCharacteristic c : service.getCharacteristics()) {
+                if (WRITE_UUID.equals(c.getUuid())) {
+                    writeChar = c;
+                } else if (writeChar == null && (c.getProperties()
+                        & (BluetoothGattCharacteristic.PROPERTY_WRITE
+                        | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0) {
+                    writeChar = c;
+                }
+                if (NOTIFY_UUID.equals(c.getUuid())) {
+                    notifyChar = c;
+                } else if (notifyChar == null && (c.getProperties()
+                        & (BluetoothGattCharacteristic.PROPERTY_NOTIFY
+                        | BluetoothGattCharacteristic.PROPERTY_INDICATE)) != 0) {
+                    notifyChar = c;
+                }
             }
-        } catch (SecurityException ignored) {
-            status("通知订阅失败", false);
+        }
+
+        if (writeChar == null || notifyChar == null) {
+            failConnection("未找到灯光控制服务");
+            return;
+        }
+        try {
+            BluetoothGattDescriptor descriptor = notifyChar.getDescriptor(CCCD_UUID);
+            byte[] mode = (notifyChar.getProperties() & BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0
+                    ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                    : BluetoothGattDescriptor.ENABLE_INDICATION_VALUE;
+            if (descriptor == null || !g.setCharacteristicNotification(notifyChar, true)
+                    || !descriptor.setValue(mode) || !g.writeDescriptor(descriptor)) {
+                failConnection("无法订阅设备状态，请重试");
+            }
+        } catch (SecurityException e) {
+            failConnection("蓝牙连接权限已关闭");
         }
     }
 
-    private synchronized void consume(byte[] chunk) {
+    private void consume(byte[] chunk) {
         if (chunk == null || chunk.length == 0) return;
         receiveBuffer.write(chunk, 0, chunk.length);
         byte[] all = receiveBuffer.toByteArray();
@@ -360,17 +375,23 @@ public final class BLEController {
             byte[] payload = Arrays.copyOfRange(frame, 6, frame.length);
             LampProtocol.State state = LampProtocol.parseState(payload);
             if (state != null) {
-                main.post(() -> listener.onState(state));
+                boolean initial = !connected;
+                boolean refreshed = refreshing;
+                connected = true;
+                refreshing = false;
+                main.removeCallbacks(connectionTimeout);
+                main.removeCallbacks(refreshTimeout);
+                listener.onState(state);
+                if (initial) status("连接成功");
+                else if (refreshed) status("状态已刷新");
             }
         }
     }
 
     public void write(byte[] data) {
-        if (data == null) return;
-        synchronized (writeQueue) {
-            writeQueue.add(data);
-        }
-        main.post(this::drainQueue);
+        if (data == null || !subscribed) return;
+        writeQueue.add(data);
+        drainQueue();
     }
 
     @SuppressLint("MissingPermission")
@@ -378,12 +399,9 @@ public final class BLEController {
         if (writing) return;
         BluetoothGatt g = gatt;
         BluetoothGattCharacteristic ch = writeChar;
-        if (g == null || ch == null || !connected) return;
+        if (g == null || ch == null || !subscribed) return;
 
-        byte[] next;
-        synchronized (writeQueue) {
-            next = writeQueue.poll();
-        }
+        byte[] next = writeQueue.peek();
         if (next == null) return;
 
         writing = true;
@@ -392,16 +410,32 @@ public final class BLEController {
             ch.setValue(next);
             if (!g.writeCharacteristic(ch)) {
                 writing = false;
-                main.postDelayed(this::drainQueue, 80);
+                if (++writeAttempts >= MAX_WRITE_ATTEMPTS) {
+                    failConnection("蓝牙发送繁忙，请重新连接");
+                } else {
+                    main.postDelayed(() -> {
+                        if (g == gatt) drainQueue();
+                    }, 80);
+                }
             }
         } catch (SecurityException e) {
-            writing = false;
-            status("写入权限被拒绝", false);
+            failConnection("蓝牙连接权限已关闭");
         }
     }
 
-    public void refresh(long delayMs) {
-        main.postDelayed(() -> write(LampProtocol.queryState()), delayMs);
+    public void refreshStatus() {
+        if (!connected || refreshing) return;
+        refreshing = true;
+        status("正在刷新灯光状态…");
+        main.postDelayed(refreshTimeout, REFRESH_TIMEOUT_MS);
+        write(LampProtocol.queryState());
+    }
+
+    private void refresh(long delayMs) {
+        BluetoothGatt session = gatt;
+        main.postDelayed(() -> {
+            if (session == gatt && connected) write(LampProtocol.queryState());
+        }, delayMs);
     }
 
     public void setPower(boolean on) {
@@ -437,7 +471,7 @@ public final class BLEController {
     public void sendCustom(String text) {
         byte[] data = LampProtocol.parseHex(text);
         if (data == null) {
-            status("自定义帧格式无效", connected);
+            status("自定义帧格式无效");
             return;
         }
         write(data);
@@ -445,41 +479,52 @@ public final class BLEController {
     }
 
     public void rescan() {
+        if (activeScan != null || (gatt != null && !connected)) return;
         closeGatt();
-        connected = false;
-        status("重新扫描…", false);
-        main.postDelayed(this::startScan, 450);
+        startScan();
     }
 
     public void disconnect() {
+        failConnection("已断开，点击重新连接");
+    }
+
+    private void failConnection(String message) {
         closeGatt();
-        connected = false;
-        status("已断开", false);
+        status(message);
     }
 
     @SuppressLint("MissingPermission")
     private void closeGatt() {
         stopScan();
-        if (gatt != null) {
+        main.removeCallbacks(connectionTimeout);
+        main.removeCallbacks(refreshTimeout);
+        BluetoothGatt oldGatt = gatt;
+        gatt = null;
+        connected = false;
+        subscribed = false;
+        refreshing = false;
+        if (oldGatt != null) {
             try {
-                gatt.disconnect();
-                gatt.close();
+                oldGatt.disconnect();
             } catch (SecurityException ignored) {
-                // Nothing to do if the permission was revoked.
+                // Permission can be revoked while connected.
             }
-            gatt = null;
+            try {
+                oldGatt.close();
+            } catch (SecurityException ignored) {
+                // The local session is already cleared.
+            }
         }
         writeChar = null;
         notifyChar = null;
         writing = false;
-        synchronized (writeQueue) {
-            writeQueue.clear();
-        }
+        writeAttempts = 0;
+        writeQueue.clear();
         receiveBuffer.reset();
     }
 
-    private void status(String text, boolean isConnected) {
+    private void status(String text) {
         Log.d(TAG, text);
-        main.post(() -> listener.onStatus(text, isConnected));
+        listener.onStatus(text, connected, activeScan != null || (gatt != null && !connected));
     }
 }

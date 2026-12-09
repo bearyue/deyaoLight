@@ -19,9 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         popover = NSPopover()
-        popover.contentViewController = NSHostingController(rootView: ControlPanel(ble: ble))
+        let panel = NSHostingController(rootView: ControlPanel(ble: ble))
+        popover.contentViewController = panel
         popover.behavior = .transient
-        popover.contentSize = NSSize(width: 340, height: 580)
+        popover.contentSize = panel.view.fittingSize
 
         ble.log("菜单栏 App 就绪")
     }

@@ -17,6 +17,7 @@ public final class RgbDialView extends View {
     }
 
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dialFacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF arc = new RectF();
@@ -37,15 +38,16 @@ public final class RgbDialView extends View {
     private void init() {
         trackPaint.setStyle(Paint.Style.STROKE);
         trackPaint.setStrokeCap(Paint.Cap.ROUND);
+        trackPaint.setColor(0x34355777);
+        dialFacePaint.setColor(0x8CFFFFFF);
         fillPaint.setStyle(Paint.Style.STROKE);
         fillPaint.setStrokeCap(Paint.Cap.ROUND);
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setColor(Color.rgb(0x17, 0x25, 0x3A));
+        textPaint.setColor(Color.rgb(0x14, 0x2D, 0x48));
         textPaint.setFakeBoldText(true);
     }
 
     public void setChannelColor(int color) {
-        trackPaint.setColor(withAlpha(color, 0.25f));
         fillPaint.setColor(color);
         invalidate();
     }
@@ -78,16 +80,15 @@ public final class RgbDialView extends View {
         int h = getHeight();
         float cx = w / 2f;
         float cy = h / 2f;
-        float stroke = Math.min(dp(12), Math.min(w, h) * 0.078f);
-        float radius = Math.min(w, h) / 2f - stroke;
+        float diameter = Math.min(w, h);
+        float stroke = Math.min(dp(8), diameter * 0.057f);
+        float radius = diameter * 0.422f;
         trackPaint.setStrokeWidth(stroke);
         fillPaint.setStrokeWidth(stroke);
         arc.set(cx - radius, cy - radius, cx + radius, cy + radius);
 
-        // track: full circle
-        trackPaint.setAlpha(64);
+        canvas.drawCircle(cx, cy, radius, dialFacePaint);
         canvas.drawArc(arc, 0, 360, false, trackPaint);
-        trackPaint.setAlpha(255);
 
         // fill: 0 at top, clockwise. Android angles: 0=3 o'clock, clockwise positive.
         // Start at -90 (12 o'clock). Sweep = value/255*360.
@@ -123,11 +124,6 @@ public final class RgbDialView extends View {
             default:
                 return super.onTouchEvent(event);
         }
-    }
-
-    private static int withAlpha(int color, float ratio) {
-        return Color.argb((int) (255 * ratio), Color.red(color),
-                Color.green(color), Color.blue(color));
     }
 
     private int dp(int value) {

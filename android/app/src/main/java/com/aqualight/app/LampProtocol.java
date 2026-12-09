@@ -1,6 +1,7 @@
 package com.aqualight.app;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Calendar;
 import java.util.Locale;
 
 /**
@@ -38,6 +39,17 @@ public final class LampProtocol {
         return frame(0x30, 0x04);
     }
 
+    /** 5001 takes the local Gregorian date and time as 14 ASCII digits (yyyyMMddHHmmss). */
+    static byte[] syncClock(Calendar localTime) {
+        String digits = String.format(Locale.ROOT, "%04d%02d%02d%02d%02d%02d",
+                localTime.get(Calendar.YEAR), localTime.get(Calendar.MONTH) + 1,
+                localTime.get(Calendar.DAY_OF_MONTH), localTime.get(Calendar.HOUR_OF_DAY),
+                localTime.get(Calendar.MINUTE), localTime.get(Calendar.SECOND));
+        int[] ascii = new int[digits.length()];
+        for (int i = 0; i < digits.length(); i++) ascii[i] = digits.charAt(i);
+        return frame(0x50, 0x01, ascii);
+    }
+
     public static byte[] power(boolean on) {
         return frame(0x32, 0x03, 0xA1, on ? 0x01 : 0x00);
     }
@@ -57,11 +69,11 @@ public final class LampProtocol {
     public static byte[] timer(int onHour, int onMinute, int offHour, int offMinute) {
         return frame(0x32, 0x03, 0xD2,
                 clamp(onHour, 0, 23), clamp(onMinute, 0, 59),
-                clamp(offHour, 0, 23), clamp(offMinute, 0, 59), 0x1F);
+                clamp(offHour, 0, 23), clamp(offMinute, 0, 59));
     }
 
     public static byte[] timerOff() {
-        return frame(0x32, 0x03, 0xD2, 0x00, 0x00, 0x00, 0x00, 0x00);
+        return timer(0, 0, 0, 0);
     }
 
     private static byte[] frame(int cmd1, int cmd2, int... data) {

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AquaLight</string>
+    <string name="widget_title">水族灯控制</string>
+    <string name="widget_open_panel">打开控制面板</string>
+    <string name="widget_power_on">开灯</string>
+    <string name="widget_power_off">关灯</string>
 </resources>

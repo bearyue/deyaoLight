@@ -20,6 +20,16 @@ enum LampProtocol {
     static let queryInfo = frame([0x50, 0x11])
     static let queryState = frame([0x30, 0x04])
 
+    /// 5001 takes the local Gregorian date and time as 14 ASCII digits (yyyyMMddHHmmss).
+    static func syncClock(at date: Date = Date(), timeZone: TimeZone = .current) -> Data {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyyMMddHHmmss"
+        return frame([0x50, 0x01], Array(formatter.string(from: date).utf8))
+    }
+
     /// Verified on hardware: 3203 + address a1 + target state (00/01).
     static func power(_ on: Bool) -> Data {
         frame([0x32, 0x03], [0xA1, on ? 0x01 : 0x00])
@@ -45,19 +55,15 @@ enum LampProtocol {
         rgbFrames(r: r, g: g, b: b)[0]
     }
 
-    /// Verified: D2 + 开时/开分/关时/关分/重复掩码 writes state bytes [4...7].
+    /// D2 + 开时/开分/关时/关分 writes state bytes [4...7].
     /// Hours and minutes are plain byte values (20 -> 0x14, 30 -> 0x1E).
-    /// 0x1F = every day.
-    static func timer(onHour: Int, onMinute: Int, offHour: Int, offMinute: Int,
-                      repeatMask: Int = 0x1F) -> Data {
+    static func timer(onHour: Int, onMinute: Int, offHour: Int, offMinute: Int) -> Data {
         frame([0x32, 0x03], [0xD2, UInt8(onHour), UInt8(onMinute),
-                             UInt8(offHour), UInt8(offMinute), UInt8(repeatMask)])
+                             UInt8(offHour), UInt8(offMinute)])
     }
 
-    /// Clear the whole timer block (on/off times + repeat mask).
-    /// D2 + 5 bytes is verified to write state bytes [4...7].
     static func timerOff() -> Data {
-        frame([0x32, 0x03], [0xD2, 0x00, 0x00, 0x00, 0x00, 0x00])
+        timer(onHour: 0, onMinute: 0, offHour: 0, offMinute: 0)
     }
 
     static let scenes: [(String, String)] = [
