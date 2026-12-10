@@ -88,6 +88,7 @@ public final class BLEController {
     private String deviceAddress;
     private String deviceName;
     private String gatewayAddress;
+    private int gatewayDirectRetries;
     private int sessionGeneration;
 
     public interface GatewayListener {
@@ -114,6 +115,17 @@ public final class BLEController {
             return;
         }
         gatewayAddress = address;
+        gatewayDirectRetries = 0;
+        BluetoothDevice cached = gatewayDevice;
+        if (cached != null && cached.getAddress().equalsIgnoreCase(address)) {
+            Log.d(TAG, "使用已缓存设备直接连接，跳过扫描");
+            main.postDelayed(() -> {
+                if (gatewaySession && gatewayListener == callback) {
+                    connectDiscovered(cached, LampProtocol.DEVICE_NAME);
+                }
+            }, 300L);
+            return;
+        }
         startScan();
     }
 
@@ -133,7 +145,8 @@ public final class BLEController {
             return;
         }
         BluetoothDevice device = gatewayDevice;
-        if (device == null || !device.getAddress().equalsIgnoreCase(address)) {
+        int directRetry = gatewayDirectRetries++;
+        if (device == null || !device.getAddress().equalsIgnoreCase(address) || directRetry >= 2) {
             // No scan result yet (for example, the first scan timed out).
             startScan();
             return;
@@ -309,6 +322,7 @@ public final class BLEController {
             deviceName = name;
             if (gatewaySession) {
                 gatewayDevice = device;
+                gatewayDirectRetries = 0;
                 Log.d(TAG, "目标灯信号 RSSI=" + result.getRssi() + " dBm");
                 int generation = sessionGeneration;
                 String foundName = name;
