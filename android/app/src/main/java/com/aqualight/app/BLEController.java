@@ -60,6 +60,7 @@ public final class BLEController {
     private static final long SCAN_TIMEOUT_MS = 15_000L;
     private static final long CONNECTION_TIMEOUT_MS = 15_000L;
     private static final long REFRESH_TIMEOUT_MS = 5_000L;
+    private static final long GATT_CLOSE_SETTLE_MS = 600L;
     private static final int MAX_WRITE_ATTEMPTS = 3;
 
     private final Context context;
@@ -117,11 +118,23 @@ public final class BLEController {
         gatewayAddress = address;
         gatewayDirectRetries = 0;
         BluetoothDevice cached = gatewayDevice;
+        if (cached == null) {
+            try {
+                // The selected address is persisted by the app. A fresh
+                // BluetoothDevice handle lets a restarted service connect directly
+                // without paying the five-second scan timeout first.
+                cached = adapter.getRemoteDevice(address);
+                gatewayDevice = cached;
+            } catch (IllegalArgumentException ignored) {
+                cached = null;
+            }
+        }
         if (cached != null && cached.getAddress().equalsIgnoreCase(address)) {
+            BluetoothDevice directDevice = cached;
             Log.d(TAG, "使用已缓存设备直接连接，跳过扫描");
             main.postDelayed(() -> {
                 if (gatewaySession && gatewayListener == callback) {
-                    connectDiscovered(cached, LampProtocol.DEVICE_NAME);
+                    connectDiscovered(directDevice, LampProtocol.DEVICE_NAME);
                 }
             }, 300L);
             return;
@@ -212,7 +225,7 @@ public final class BLEController {
             } catch (SecurityException ignored) {
             }
             onClosed.run();
-        }, 1000);
+        }, GATT_CLOSE_SETTLE_MS);
     }
 
     public static List<String> missingPermissions(Context context) {
