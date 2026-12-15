@@ -31,7 +31,9 @@ public final class GatewayService extends Service {
     static final String TOKEN = "token";
     static final String STOP = "com.aqualight.app.STOP_GATEWAY";
     static final int PORT = 8765;
-    private static final int MAX_CONNECTION_RETRIES = 7;
+    private boolean ready, retryScheduled;
+    private int failures;
+    private final Runnable reconnect = this::connect;
     static volatile boolean running;
     private volatile boolean active;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -58,7 +60,7 @@ public final class GatewayService extends Service {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, "gateway") : new Notification.Builder(this);
         startForeground(42, builder.setContentTitle("AquaLight 网关运行中")
-                .setContentText("局域网端口 " + PORT + " · 点击打开设置")
+                .setContentText("蓝牙长连接 · 端口 " + PORT + " · 点击打开设置")
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .setContentIntent(openIntent).setOngoing(true)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "停止", stopIntent).build());
@@ -79,6 +81,7 @@ public final class GatewayService extends Service {
         try (ServerSocket listener = new ServerSocket(PORT)) {
             server = listener;
             if (!active) return;
+            main.post(reconnect);
             while (active) {
                 Socket socket = listener.accept();
                 if (clients.incrementAndGet() > 8) {
@@ -111,10 +114,13 @@ public final class GatewayService extends Service {
         }
         if (matched != 4) { reply(socket, 400, "bad request"); return; }
         String[] lines = bytes.toString("UTF-8").split("\\r\\n");
-        if (lines.length == 0 || !lines[0].matches("POST /lamp/(on|off) HTTP/1\\.[01]")) {
+        if (lines.length == 0 || !lines[0].matches("POST /lamp/(on|off|state|scene/([1-9]|1[01])|brightness/([1-9]|10)) HTTP/1\\.[01]")) {
             reply(socket, 404, "not found"); return;
         }
-        boolean targetPower = lines[0].startsWith("POST /lamp/on ");
+        String command = lines[0].split(" ")[1].substring("/lamp/".length());
+        if (!command.equals("on") && !command.equals("off") && !socket.getInetAddress().isLoopbackAddress()) {
+            reply(socket, 404, "not found"); return;
+        }
         String auth = "";
         for (int i = 1; i < lines.length; i++) {
             int colon = lines[i].indexOf(':');
@@ -130,7 +136,7 @@ public final class GatewayService extends Service {
         }
         if (!active) { reply(socket, 503, "gateway stopped"); return; }
         if (!busy.compareAndSet(false, true)) { reply(socket, 409, "busy"); return; }
-        Transaction tx = new Transaction(targetPower);
+        Transaction tx = new Transaction(command);
         main.post(() -> begin(tx));
         try {
             if (!tx.done.await(23, TimeUnit.SECONDS)) {
@@ -151,70 +157,98 @@ public final class GatewayService extends Service {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         tx.wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AquaLight:gateway-request");
         tx.wake.acquire(22000);
-        String address = getSharedPreferences(PREFS, MODE_PRIVATE).getString(ADDRESS, "");
         tx.timeout = () -> finish(tx, 504, "timeout");
         main.postDelayed(tx.timeout, 20000);
-        connect(tx, address);
+        if (ready) sendPending();
+        else if (retryScheduled) connect();
     }
 
-    private void connect(Transaction tx, String address) {
-        if (transaction != tx) return;
-        ble.connectGateway(address, new BLEController.GatewayListener() {
+    // The service owns the GATT session. A request owns only its write and confirmation.
+    private void connect() {
+        main.removeCallbacks(reconnect);
+        retryScheduled = false;
+        if (!active || ready) return;
+        String address = getSharedPreferences(PREFS, MODE_PRIVATE).getString(ADDRESS, "");
+        BLEController.GatewayListener listener = new BLEController.GatewayListener() {
             public void onReady() {
-                if (transaction != tx) return;
-                tx.sent = true;
-                ble.write(LampProtocol.power(tx.targetPower));
+                ready = true;
+                failures = 0;
+                android.util.Log.i("AquaGateway", "BLE ready");
+                sendPending();
             }
+
             public void onWriteComplete() {
-                if (transaction != tx || !tx.sent) return;
-                if (!tx.powerWriteComplete) {
-                    tx.powerWriteComplete = true;
-                    if (tx.confirmed) {
-                        finish(tx, 200, "power state confirmed");
-                    } else {
-                        tx.queryWritePending = true;
-                        ble.write(LampProtocol.queryState());
-                    }
-                } else if (tx.queryWritePending) {
-                    tx.queryWritePending = false;
-                    if (tx.confirmed) finish(tx, 200, "power state confirmed");
-                }
-            }
-            public void onState(LampProtocol.State state) {
-                if (transaction != tx || !tx.sent || state.power != tx.targetPower) return;
-                tx.confirmed = true;
-                if (tx.powerWriteComplete && !tx.queryWritePending)
-                    finish(tx, 200, "power state confirmed");
-            }
-            public void onFailure(String message) {
-                if (transaction != tx) return;
-                // Retry connection setup only, within this request's original deadline.
-                // Never retry after issuing a power command.
-                if (!tx.sent && tx.connectionRetries < MAX_CONNECTION_RETRIES) {
-                    int attempt = tx.connectionRetries++;
-                    long delay = Math.min(3500L, 1200L + attempt * 400L);
+                Transaction tx = transaction;
+                if (tx == null || !tx.sent) return;
+                tx.commandComplete = true;
+                if (tx.result != null) {
+                    finish(tx, 200, tx.result);
+                } else if (!tx.command.equals("state") && !tx.queried) {
+                    // Give the lamp a chance to notify us before requesting another frame.
                     main.postDelayed(() -> {
-                        if (transaction == tx && !tx.sent && !tx.expired.get()) {
-                            ble.retryGateway(address, this);
-                        }
-                    }, delay);
-                } else {
-                    finish(tx, 502, "bluetooth failure");
+                        if (transaction != tx || tx.expired.get()) return;
+                        tx.queried = true;
+                        tx.commandComplete = false;
+                        ble.write(LampProtocol.queryState());
+                    }, 120);
                 }
             }
-        });
+
+            public void onState(LampProtocol.State state) {
+                Transaction tx = transaction;
+                if (tx == null || !tx.sent || !tx.matches(state)) return;
+                tx.result = tx.isPower() ? "power state confirmed" :
+                        "{\"power\":" + state.power + ",\"scene\":" + state.scene +
+                        ",\"brightness\":" + state.brightness + "}";
+                if (tx.commandComplete) finish(tx, 200, tx.result);
+            }
+
+            public void onFailure(String message) {
+                ready = false;
+                if (transaction != null && transaction.sent) {
+                    finish(transaction, 502, "bluetooth failure");
+                }
+                scheduleReconnect();
+            }
+        };
+        if (failures == 0 || failures % 4 == 0) ble.connectGateway(address, listener);
+        else ble.retryGateway(address, listener);
     }
+
+    private void scheduleReconnect() {
+        if (!active) return;
+        main.removeCallbacks(reconnect);
+        long delay = Math.min(30000L, 1000L << Math.min(failures, 5));
+        failures++;
+        retryScheduled = true;
+        main.postDelayed(reconnect, delay);
+    }
+
+    private void sendPending() {
+        Transaction tx = transaction;
+        if (tx == null || tx.sent || tx.expired.get()) return;
+        tx.sent = true;
+        main.postDelayed(tx.timeout, 4000);
+        ble.write(tx.frame());
+    }
+
     private void finish(Transaction tx, int code, String message) {
         if (transaction != tx) return;
         transaction = null;
         main.removeCallbacks(tx.timeout);
-        ble.stopGracefully(() -> {
-            if (tx.wake != null && tx.wake.isHeld()) tx.wake.release();
-            tx.code = code; tx.message = message;
-            busy.set(false);
-            tx.done.countDown();
-        });
+        if (active && ready && tx.sent && code != 200) {
+            // Discard any pending callbacks before accepting writes on a new session.
+            ready = false;
+            ble.stop();
+            scheduleReconnect();
+        }
+        if (tx.wake != null && tx.wake.isHeld()) tx.wake.release();
+        tx.code = code;
+        tx.message = message;
+        busy.set(false);
+        tx.done.countDown();
     }
+
     private static void reply(Socket s, int code, String message) throws IOException {
         byte[] body = (message + "\n").getBytes(StandardCharsets.UTF_8);
         String reason = code == 200 ? "OK" : code == 401 ? "Unauthorized" : code == 404 ? "Not Found"
@@ -225,17 +259,39 @@ public final class GatewayService extends Service {
     private static final class Transaction {
         final CountDownLatch done = new CountDownLatch(1);
         final AtomicBoolean expired = new AtomicBoolean();
-        final boolean targetPower;
-        Transaction(boolean targetPower) { this.targetPower = targetPower; }
+        final String command;
+        final int value;
+        String result;
+
+        Transaction(String command) {
+            this.command = command;
+            value = command.contains("/") ? Integer.parseInt(command.split("/")[1]) : 0;
+        }
+
+        boolean isPower() { return command.equals("on") || command.equals("off"); }
+
+        byte[] frame() {
+            if (isPower()) return LampProtocol.power(command.equals("on"));
+            if (command.startsWith("scene/")) return LampProtocol.scene(value);
+            if (command.startsWith("brightness/")) return LampProtocol.brightness(value);
+            return LampProtocol.queryState();
+        }
+
+        boolean matches(LampProtocol.State state) {
+            if (isPower()) return state.power == command.equals("on");
+            if (command.startsWith("scene/")) return state.scene == value;
+            if (command.startsWith("brightness/")) return state.brightness == value;
+            return true;
+        }
         volatile int code;
         volatile String message;
-        boolean sent, powerWriteComplete, queryWritePending, confirmed;
-        int connectionRetries;
+        boolean sent, commandComplete, queried;
         Runnable timeout;
         PowerManager.WakeLock wake;
     }
     @Override public void onDestroy() {
         active = false;
+        main.removeCallbacks(reconnect);
         running = false;
         ServerSocket listener = server;
         if (listener != null) try { listener.close(); } catch (IOException ignored) { }

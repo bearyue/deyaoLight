@@ -897,7 +897,7 @@ public final class MainActivity extends Activity {
         title.setPadding(dp(4), 0, dp(4), 0);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) title.setAccessibilityHeading(true);
         sheet.addView(title, wrapParams());
-        sheet.addView(deviceAction(R.drawable.ic_link, "HA 网关模式", "选择当前灯并配置局域网开关灯",
+        sheet.addView(deviceAction(R.drawable.ic_link, "HA 网关模式", "保持蓝牙长连接，接收 HA 和桌面指令",
                 0xFF135CBD, 0xFFE5F0FF, dialog, this::showGatewayDialog), cardParams(16));
         sheet.addView(deviceAction(R.drawable.ic_refresh, "重新扫描", "查找附近的水族灯",
                 0xFF135CBD, 0xFFE5F0FF, dialog, this::ensurePermissionsAndStart), cardParams(16));
